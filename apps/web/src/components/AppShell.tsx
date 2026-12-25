@@ -22,6 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [dark, setDark] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isAuthPageClean, setIsAuthPageClean] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -34,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileOpen(false);
+    setIsAuthPageClean(pathname === "/settings" && !hasSessionToken());
   }, [pathname]);
 
   function handleStepClick(e: React.MouseEvent, href: string) {
@@ -41,6 +43,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       e.preventDefault();
       router.push(`/settings?next=${encodeURIComponent(href)}`);
     }
+  }
+
+  if (isAuthPageClean) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <header className="px-6 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 font-bold text-sm">
+            <Shield className="w-4 h-4 text-sage-600 dark:text-sage-300" />
+            <span>API Security Detective</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setDark((d) => !d)}
+            aria-label="Toggle theme"
+            className="p-2 rounded-lg border border-sage-400/60 dark:border-sage-800 text-sage-900 dark:text-sage-100 hover:bg-sage-200 dark:hover:bg-sage-800"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </header>
+        <main className="flex-1 flex items-center justify-center p-4">{children}</main>
+        <footer className="py-5 text-center text-xs text-sage-600 dark:text-sage-400">
+          API Security Detective &middot; Open-Source MIT
+        </footer>
+      </div>
+    );
   }
 
   return (
