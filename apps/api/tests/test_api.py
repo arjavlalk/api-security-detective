@@ -263,3 +263,36 @@ def test_session_expiration_and_auth_rate_limit(
     )
     assert limited.status_code == 429
     assert "Retry-After" in limited.headers
+
+
+def test_google_sign_in_verification(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = api_client
+    from asd_api.config import settings
+
+    monkeypatch.setattr(settings, "google_client_id", "test-google-client-id")
+    monkeypatch.setattr(
+        "asd_api.routes.v1.google_id_token.verify_oauth2_token",
+        lambda token, req, aud: {
+            "email": "google.user@example.test",
+            "email_verified": token == "valid-google-id-token",
+        },
+    )
+
+    bad_resp = client.post("/api/v1/auth/google", json={"id_token": "unverified-google-token"})
+    assert bad_resp.status_code == 401
+
+    ok_resp = client.post("/api/v1/auth/google", json={"id_token": "valid-google-id-token"})
+    assert ok_resp.status_code == 200
+    token_data = ok_resp.json()
+    assert token_data["access_token"]
+    assert token_data["expires_at"]
+
+    # Token works for authenticated assessment queries
+    me_resp = client.get(
+        "/api/v1/assessments",
+        headers={"Authorization": f"Bearer {token_data['access_token']}"},
+    )
+    assert me_resp.status_code == 200

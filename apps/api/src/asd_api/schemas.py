@@ -23,6 +23,11 @@ class UserRegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class GoogleAuthRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id_token: str = Field(min_length=10)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105

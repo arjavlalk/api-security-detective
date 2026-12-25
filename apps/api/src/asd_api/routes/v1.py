@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -53,6 +55,7 @@ from asd_api.schemas import (
     AuthorizationTestRequest,
     EndpointResponse,
     FindingResponse,
+    GoogleAuthRequest,
     JobResponse,
     PaginatedResponse,
     ReportCreateRequest,
@@ -117,6 +120,65 @@ def issue_token(
     user.api_token_hash = hash_api_token(raw_token)
     user.api_token_expires_at = expires_at
     db.commit()
+    return TokenResponse(access_token=raw_token, user_id=user.id, expires_at=expires_at)
+
+
+@router.post("/auth/google", response_model=TokenResponse)
+def google_sign_in(
+    payload: GoogleAuthRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    auth_rate_limiter.check(client_rate_limit_key(request, "google"))
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured on the server.",
+        )
+
+    try:
+        id_info = google_id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]
+            payload.id_token,
+            google_requests.Request(),
+            settings.google_client_id,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google ID token.",
+        ) from exc
+
+    email = id_info.get("email")
+    if not isinstance(email, str) or not id_info.get("email_verified"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google account email is missing or not verified.",
+        )
+
+    normalized_email = email.lower()
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    raw_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.session_ttl_minutes)
+
+    if user is None:
+        user = User(
+            email=normalized_email,
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            api_token_hash=hash_api_token(raw_token),
+            api_token_expires_at=expires_at,
+        )
+        db.add(user)
+    else:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Account is inactive.",
+            )
+        user.api_token_hash = hash_api_token(raw_token)
+        user.api_token_expires_at = expires_at
+
+    db.commit()
+    db.refresh(user)
     return TokenResponse(access_token=raw_token, user_id=user.id, expires_at=expires_at)
 
 

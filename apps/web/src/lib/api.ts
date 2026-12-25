@@ -184,6 +184,14 @@ export const api = {
         body: JSON.stringify({ email, password }),
       }
     ),
+  googleLogin: (id_token: string) =>
+    apiFetch<{ access_token: string; token_type: string; user_id: string; expires_at?: string | null }>(
+      "/auth/google",
+      {
+        method: "POST",
+        body: JSON.stringify({ id_token }),
+      }
+    ),
   listAssessments: () => apiFetch<PaginatedResponse<Assessment>>("/assessments?limit=50"),
   getAssessment: (id: string) => apiFetch<Assessment>(`/assessments/${id}`),
   createAssessment: (body: {

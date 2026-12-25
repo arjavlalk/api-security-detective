@@ -1,8 +1,28 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, getApiBaseUrl, getDefaultApiBaseUrl, hasSessionToken, setSessionToken } from "@/lib/api";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: { theme?: string; size?: string; width?: number }
+          ) => void;
+        };
+      };
+    };
+  }
+}
 
 function getSafeNextPath(raw: string | null): string | null {
   if (!raw) return null;
@@ -13,6 +33,8 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = getSafeNextPath(searchParams.get("next"));
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   const [apiUrl, setApiUrl] = useState("");
   const [email, setEmail] = useState("");
@@ -23,10 +45,46 @@ function SettingsContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const initGoogleButton = useCallback(() => {
+    if (!googleClientId || signedIn || !window.google || !googleBtnRef.current) return;
+    googleBtnRef.current.innerHTML = "";
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: async (response: { credential?: string }) => {
+        if (!response.credential) return;
+        setSubmitting(true);
+        setErrorMsg(null);
+        try {
+          const res = await api.googleLogin(response.credential);
+          setSessionToken(res.access_token, res.expires_at ?? null);
+          setSignedIn(true);
+          if (nextPath) {
+            router.push(nextPath);
+            return;
+          }
+          setStatusMsg("Signed in with Google.");
+        } catch (err) {
+          setErrorMsg(err instanceof Error ? err.message : "Google Sign-In failed.");
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
+    window.google.accounts.id.renderButton(googleBtnRef.current, {
+      theme: "outline",
+      size: "large",
+      width: 320,
+    });
+  }, [googleClientId, nextPath, router, signedIn]);
+
   useEffect(() => {
     setApiUrl(getApiBaseUrl());
     setSignedIn(hasSessionToken());
   }, []);
+
+  useEffect(() => {
+    initGoogleButton();
+  }, [initGoogleButton]);
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +137,14 @@ function SettingsContent() {
 
   return (
     <div className="max-w-xl space-y-8">
+      {googleClientId && !signedIn && (
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          onLoad={initGoogleButton}
+        />
+      )}
+
       <div>
         <h1 className="text-2xl font-bold">Account &amp; Settings</h1>
         <p className="text-sm text-sage-600 dark:text-sage-400">
@@ -122,42 +188,55 @@ function SettingsContent() {
             You are signed in and ready to create assessments.
           </p>
         ) : (
-          <form onSubmit={handleAuth} className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Password</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 disabled:opacity-50 transition-colors"
-            >
-              {submitting
-                ? "Working..."
-                : mode === "register"
-                  ? "Register & Sign In"
-                  : "Sign In"}
-            </button>
-          </form>
+          <div className="space-y-4">
+            {googleClientId && (
+              <div className="space-y-3">
+                <div ref={googleBtnRef} />
+                <div className="flex items-center gap-2 text-xs text-sage-600 dark:text-sage-400">
+                  <span className="h-px flex-1 bg-sage-300 dark:bg-sage-800" />
+                  <span>or continue with email</span>
+                  <span className="h-px flex-1 bg-sage-300 dark:bg-sage-800" />
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleAuth} className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 disabled:opacity-50 transition-colors"
+              >
+                {submitting
+                  ? "Working..."
+                  : mode === "register"
+                    ? "Register & Sign In"
+                    : "Sign In"}
+              </button>
+            </form>
+          </div>
         )}
       </section>
 
