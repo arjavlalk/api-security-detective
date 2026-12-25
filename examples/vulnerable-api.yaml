@@ -1,0 +1,81 @@
+openapi: "3.0.3"
+info:
+  title: Vulnerable Sample API
+  version: "0.1.0"
+servers:
+  - url: https://api.vulnerable.example.test
+paths:
+  /auth/login:
+    post:
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                  maxLength: 128
+      responses:
+        "200":
+          description: Login response
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+                default: "*"
+            Access-Control-Allow-Credentials:
+              schema:
+                type: boolean
+                default: true
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  access_token:
+                    type: string
+                  password_hash:
+                    type: string
+  /users/search:
+    get:
+      operationId: searchUsers
+      parameters:
+        - name: api_key
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+  /debug:
+    trace:
+      operationId: traceDebug
+      responses:
+        "200":
+          description: Trace response
+  /orders/{id}:
+    delete:
+      operationId: deleteOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted

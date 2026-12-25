@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ASD_WORKER_ALLOW_PRIVATE_IPS=false
+
+RUN useradd --create-home --uid 10001 asd
+WORKDIR /app
+
+COPY pyproject.toml ./
+COPY packages ./packages
+COPY apps/api ./apps/api
+COPY apps/worker ./apps/worker
+
+RUN pip install --no-cache-dir ./packages/asd-core ./apps/api ./apps/worker psycopg[binary]
+
+USER asd
+CMD ["rq", "worker", "--url", "redis://redis:6379/0", "default"]

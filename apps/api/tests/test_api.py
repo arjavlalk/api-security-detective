@@ -1,0 +1,229 @@
+"""API integration, tenant isolation, and encrypted credential tests."""
+
+from __future__ import annotations
+
+from collections.abc import Generator
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from asd_api.db.base import Base, create_db_engine, get_db
+from asd_api.db.models import Organization, OrganizationMember, TestIdentity, User
+from asd_api.main import create_app
+
+SAMPLE_SPEC = """
+openapi: "3.0.3"
+info:
+  title: API Integration Test Spec
+  version: "1.0.0"
+paths:
+  /users:
+    get:
+      operationId: listUsers
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object }
+"""
+
+
+@pytest.fixture()
+def api_client(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+    db_file = tmp_path / "test_api.db"
+    engine = create_db_engine(f"sqlite:///{db_file}")
+    Base.metadata.create_all(bind=engine)
+    testing_session_local = sessionmaker(
+        bind=engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+
+    app = create_app()
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as client:
+        yield client, testing_session_local
+
+
+def _register_and_headers(client: TestClient, email: str) -> tuple[dict[str, str], str]:
+    resp = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": "strong-password-123"},
+    )
+    assert resp.status_code == 201
+    data = resp.json()
+    return {"Authorization": f"Bearer {data['access_token']}"}, data["user_id"]
+
+
+def test_assessment_lifecycle_and_tenant_isolation(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_factory = api_client
+    alice_headers, _ = _register_and_headers(client, "alice@example.test")
+    bob_headers, _ = _register_and_headers(client, "bob@example.test")
+
+    # Alice creates an assessment
+    create_resp = client.post(
+        "/api/v1/assessments",
+        headers=alice_headers,
+        json={
+            "name": "Orders Security Review",
+            "target_base_url": "https://staging.orders.example.test",
+            "authorized_hosts": ["staging.orders.example.test"],
+        },
+    )
+    assert create_resp.status_code == 201
+    assessment_id = create_resp.json()["id"]
+
+    # Bob cannot view Alice's assessment or list it
+    assert (
+        client.get(f"/api/v1/assessments/{assessment_id}", headers=bob_headers).status_code == 404
+    )
+    bob_list = client.get("/api/v1/assessments", headers=bob_headers).json()
+    assert bob_list["total"] == 0
+
+    # Alice uploads OpenAPI spec and runs analysis
+    spec_resp = client.post(
+        f"/api/v1/assessments/{assessment_id}/spec",
+        headers=alice_headers,
+        json={"content": SAMPLE_SPEC},
+    )
+    assert spec_resp.status_code == 201
+    assert spec_resp.json()["title"] == "API Integration Test Spec"
+
+    analyze_resp = client.post(
+        f"/api/v1/assessments/{assessment_id}/analyze",
+        headers=alice_headers,
+    )
+    assert analyze_resp.status_code == 202
+    job_id = analyze_resp.json()["id"]
+
+    # Bob cannot view job, endpoints, or findings
+    assert client.get(f"/api/v1/jobs/{job_id}", headers=bob_headers).status_code == 404
+    assert (
+        client.get(f"/api/v1/assessments/{assessment_id}/findings", headers=bob_headers).status_code
+        == 404
+    )
+
+    # Alice lists endpoints and findings
+    ep_resp = client.get(f"/api/v1/assessments/{assessment_id}/endpoints", headers=alice_headers)
+    assert ep_resp.status_code == 200
+    assert ep_resp.json()["total"] == 1
+
+    findings_resp = client.get(
+        f"/api/v1/assessments/{assessment_id}/findings", headers=alice_headers
+    )
+    assert findings_resp.status_code == 200
+    assert findings_resp.json()["total"] >= 1
+    finding_id = findings_resp.json()["items"][0]["id"]
+
+    # Bob cannot view individual finding
+    assert client.get(f"/api/v1/findings/{finding_id}", headers=bob_headers).status_code == 404
+
+    # Alice generates HTML report
+    report_resp = client.post(
+        f"/api/v1/assessments/{assessment_id}/reports",
+        headers=alice_headers,
+        json={"report_format": "html"},
+    )
+    assert report_resp.status_code == 201
+    assert "API Security Detective Report" in report_resp.json()["content"]
+
+    # Unregistered host is blocked for authorization tests
+    bad_auth_test = client.post(
+        f"/api/v1/assessments/{assessment_id}/authorization-tests",
+        headers=alice_headers,
+        json={
+            "target_base_url": "https://evil.example.test",
+            "identities": [{"label": "anon", "role": "anonymous", "headers": {}}],
+        },
+    )
+    assert bad_auth_test.status_code == 403
+
+    # Registered host queues job and encrypts credentials
+    good_auth_test = client.post(
+        f"/api/v1/assessments/{assessment_id}/authorization-tests",
+        headers=alice_headers,
+        json={
+            "target_base_url": "https://staging.orders.example.test",
+            "identities": [
+                {
+                    "label": "user1",
+                    "role": "standard_user",
+                    "headers": {"Authorization": "Bearer top-secret-user-jwt"},
+                }
+            ],
+        },
+    )
+    assert good_auth_test.status_code == 202
+
+    with session_factory() as db:
+        ident = db.scalar(
+            select(TestIdentity).where(TestIdentity.assessment_id == UUID(assessment_id))
+        )
+        assert ident is not None
+        assert ident.encrypted_credentials is not None
+        assert "top-secret-user-jwt" not in ident.encrypted_credentials
+
+    # Bob cannot delete Alice's assessment, Alice can
+    assert (
+        client.delete(f"/api/v1/assessments/{assessment_id}", headers=bob_headers).status_code
+        == 404
+    )
+    assert (
+        client.delete(f"/api/v1/assessments/{assessment_id}", headers=alice_headers).status_code
+        == 204
+    )
+
+
+def test_organization_membership_grants_access(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_factory = api_client
+    owner_headers, owner_id = _register_and_headers(client, "org-owner@example.test")
+    member_headers, member_id = _register_and_headers(client, "org-member@example.test")
+
+    with session_factory() as db:
+        org = Organization(name="Acme Security", slug="acme-security")
+        db.add(org)
+        db.flush()
+        db.add(OrganizationMember(organization_id=org.id, user_id=UUID(owner_id), role="owner"))
+        db.add(OrganizationMember(organization_id=org.id, user_id=UUID(member_id), role="member"))
+        db.commit()
+        org_id = str(org.id)
+
+    create_resp = client.post(
+        "/api/v1/assessments",
+        headers=owner_headers,
+        json={"name": "Shared Org Assessment", "organization_id": org_id},
+    )
+    assert create_resp.status_code == 201
+    assessment_id = create_resp.json()["id"]
+
+    # Org member can access shared assessment
+    get_resp = client.get(f"/api/v1/assessments/{assessment_id}", headers=member_headers)
+    assert get_resp.status_code == 200
+    assert get_resp.json()["name"] == "Shared Org Assessment"
+
+    # Unrelated user still gets 404
+    outsider_headers, _ = _register_and_headers(client, "outsider@example.test")
+    assert (
+        client.get(f"/api/v1/assessments/{assessment_id}", headers=outsider_headers).status_code
+        == 404
+    )
+    # Keep User imported check clean
+    with session_factory() as db:
+        assert db.scalar(select(User).where(User.email == "org-owner@example.test")) is not None

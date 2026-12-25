@@ -1,0 +1,66 @@
+"""API Security Detective core analysis engine."""
+
+from asd.engine import SecurityAnalyzer
+from asd.exceptions import (
+    ASDError,
+    AuthorizationTestError,
+    ScopeViolationError,
+    SpecParseError,
+    SpecSizeLimitError,
+    SpecValidationError,
+)
+from asd.models import (
+    AccessExpectation,
+    AffectedEndpoint,
+    AnalysisResult,
+    AnalysisSummary,
+    ApiSpecification,
+    AuthorizationPolicyRule,
+    AuthorizationTestRecord,
+    AuthTestOutcome,
+    Confidence,
+    EndpointSpec,
+    EvidenceItem,
+    Finding,
+    FindingStatus,
+    HttpMethod,
+    IdentityRole,
+    ParameterSpec,
+    SecuritySchemeSpec,
+    Severity,
+    TestIdentityConfig,
+    VerificationState,
+)
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "ASDError",
+    "AccessExpectation",
+    "AffectedEndpoint",
+    "AnalysisResult",
+    "AnalysisSummary",
+    "ApiSpecification",
+    "AuthTestOutcome",
+    "AuthorizationPolicyRule",
+    "AuthorizationTestError",
+    "AuthorizationTestRecord",
+    "Confidence",
+    "EndpointSpec",
+    "EvidenceItem",
+    "Finding",
+    "FindingStatus",
+    "HttpMethod",
+    "IdentityRole",
+    "ParameterSpec",
+    "ScopeViolationError",
+    "SecurityAnalyzer",
+    "SecuritySchemeSpec",
+    "Severity",
+    "SpecParseError",
+    "SpecSizeLimitError",
+    "SpecValidationError",
+    "TestIdentityConfig",
+    "VerificationState",
+    "__version__",
+]

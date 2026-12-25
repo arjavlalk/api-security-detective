@@ -1,0 +1,131 @@
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface Assessment {
+  id: string;
+  name: string;
+  description: string | null;
+  target_base_url: string | null;
+  authorized_hosts: string[];
+  status: string;
+  owner_id: string;
+  organization_id: string | null;
+  retention_days: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EndpointItem {
+  id: string;
+  assessment_id: string;
+  path: string;
+  method: string;
+  operation_id: string | null;
+  summary: string | null;
+  created_at: string;
+}
+
+export interface EvidenceItem {
+  id: string;
+  kind: string;
+  summary: string;
+  location: string | null;
+  redacted_excerpt: string | null;
+}
+
+export interface FindingItem {
+  id: string;
+  assessment_id: string;
+  rule_id: string;
+  title: string;
+  description: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  confidence: "high" | "medium" | "low";
+  status: string;
+  verification_state: string;
+  affected_method: string | null;
+  affected_path: string | null;
+  recommendation: string;
+  created_at: string;
+  evidence_items: EvidenceItem[];
+}
+
+export interface ReportItem {
+  id: string;
+  assessment_id: string;
+  report_format: "json" | "html";
+  content: string;
+  created_at: string;
+}
+
+export function getApiBaseUrl(): string {
+  if (typeof window !== "undefined") {
+    const saved = window.localStorage.getItem("asd_api_url");
+    if (saved) return saved.replace(/\/$/, "");
+  }
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
+}
+
+function getAuthHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const token = window.sessionStorage.getItem("asd_session_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = `${getApiBaseUrl()}${path}`;
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeader(),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => res.statusText);
+    throw new Error(detail || `Request failed with status ${res.status}`);
+  }
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  listAssessments: () => apiFetch<PaginatedResponse<Assessment>>("/assessments?limit=50"),
+  getAssessment: (id: string) => apiFetch<Assessment>(`/assessments/${id}`),
+  createAssessment: (body: {
+    name: string;
+    description?: string;
+    target_base_url?: string;
+    authorized_hosts?: string[];
+  }) =>
+    apiFetch<Assessment>("/assessments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  uploadSpec: (assessmentId: string, content: string) =>
+    apiFetch(`/assessments/${assessmentId}/spec`, {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    }),
+  analyzeAssessment: (assessmentId: string) =>
+    apiFetch(`/assessments/${assessmentId}/analyze`, { method: "POST" }),
+  listEndpoints: (assessmentId: string) =>
+    apiFetch<PaginatedResponse<EndpointItem>>(`/assessments/${assessmentId}/endpoints?limit=200`),
+  listFindings: (assessmentId: string) =>
+    apiFetch<PaginatedResponse<FindingItem>>(`/assessments/${assessmentId}/findings?limit=200`),
+  getFinding: (findingId: string) => apiFetch<FindingItem>(`/findings/${findingId}`),
+  listReports: (assessmentId: string) =>
+    apiFetch<PaginatedResponse<ReportItem>>(`/assessments/${assessmentId}/reports?limit=50`),
+  createReport: (assessmentId: string, report_format: "json" | "html") =>
+    apiFetch<ReportItem>(`/assessments/${assessmentId}/reports`, {
+      method: "POST",
+      body: JSON.stringify({ report_format }),
+    }),
+};

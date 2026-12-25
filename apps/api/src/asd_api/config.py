@@ -1,0 +1,22 @@
+"""Application settings for the API Security Detective backend."""
+
+from __future__ import annotations
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Environment-driven configuration for asd-api."""
+
+    model_config = SettingsConfigDict(env_prefix="ASD_", env_file=".env", extra="ignore")
+
+    database_url: str = "sqlite:///./asd_dev.db"
+    redis_url: str = "redis://localhost:6379/0"
+    secret_key: str = ""
+    encryption_key: str = ""
+    cors_origins: list[str] = ["http://localhost:3000"]
+    max_jobs_per_user_daily: int = 50
+    allow_private_targets: bool = False
+
+
+settings = Settings()

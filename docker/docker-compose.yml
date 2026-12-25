@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: asd
+      POSTGRES_PASSWORD: change-me-in-env
+      POSTGRES_DB: asd
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asd"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    environment:
+      ASD_DATABASE_URL: postgresql+psycopg://asd:change-me-in-env@postgres:5432/asd
+      ASD_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.worker
+    environment:
+      ASD_DATABASE_URL: postgresql+psycopg://asd:change-me-in-env@postgres:5432/asd
+      ASD_REDIS_URL: redis://redis:6379/0
+      ASD_WORKER_ALLOW_PRIVATE_IPS: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
