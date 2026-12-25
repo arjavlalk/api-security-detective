@@ -1,16 +1,22 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { api, EndpointItem } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { api, EndpointItem, hasSessionToken } from "@/lib/api";
 
 const DEFAULT_ROLES = ["anonymous", "standard_user", "secondary_user", "admin"] as const;
 
 export default function AuthorizationMatrixPage() {
+  const router = useRouter();
   const [endpoints, setEndpoints] = useState<EndpointItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionToken()) {
+      router.replace("/settings?next=/authorization-matrix");
+      return;
+    }
     async function load() {
       try {
         const list = await api.listAssessments();
@@ -25,7 +31,7 @@ export default function AuthorizationMatrixPage() {
       }
     }
     load();
-  }, []);
+  }, [router]);
 
   return (
     <div className="space-y-4">

@@ -2,14 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, Assessment } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { api, Assessment, hasSessionToken } from "@/lib/api";
 
 export default function AssessmentsPage() {
+  const router = useRouter();
   const [items, setItems] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionToken()) {
+      router.replace("/settings?next=/assessments");
+      return;
+    }
     api
       .listAssessments()
       .then((res) => setItems(res.items))

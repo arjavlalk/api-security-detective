@@ -1,10 +1,11 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { api, ReportItem } from "@/lib/api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { api, hasSessionToken, ReportItem } from "@/lib/api";
 
 function ReportsContent() {
+  const router = useRouter();
   const params = useSearchParams();
   const paramAssessmentId = params.get("assessmentId");
   const [assessmentId, setAssessmentId] = useState<string | null>(paramAssessmentId);
@@ -13,6 +14,10 @@ function ReportsContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionToken()) {
+      router.replace("/settings?next=/reports");
+      return;
+    }
     async function load() {
       try {
         let targetId = paramAssessmentId;
@@ -32,7 +37,7 @@ function ReportsContent() {
       }
     }
     load();
-  }, [paramAssessmentId]);
+  }, [paramAssessmentId, router]);
 
   async function handleGenerate(format: "json" | "html") {
     if (!assessmentId) return;

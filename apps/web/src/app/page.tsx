@@ -2,16 +2,24 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, Assessment, FindingItem } from "@/lib/api";
+import { api, Assessment, FindingItem, hasSessionToken } from "@/lib/api";
 
 export default function OverviewPage() {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [findings, setFindings] = useState<FindingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const isAuth = hasSessionToken();
+    setSignedIn(isAuth);
+    if (!isAuth) {
+      setLoading(false);
+      setError("Please sign in to view your assessments and findings.");
+      return;
+    }
     async function load() {
       try {
         const res = await api.listAssessments();
@@ -48,7 +56,7 @@ export default function OverviewPage() {
           </p>
         </div>
         <Link
-          href="/assessments/new"
+          href={signedIn ? "/assessments/new" : "/settings?next=/assessments/new"}
           className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 transition-colors"
         >
           New Assessment

@@ -2,10 +2,11 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { api, FindingItem } from "@/lib/api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { api, FindingItem, hasSessionToken } from "@/lib/api";
 
 function FindingsContent() {
+  const router = useRouter();
   const params = useSearchParams();
   const assessmentId = params.get("assessmentId");
   const [findings, setFindings] = useState<FindingItem[]>([]);
@@ -13,6 +14,10 @@ function FindingsContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionToken()) {
+      router.replace("/settings?next=/findings");
+      return;
+    }
     async function load() {
       try {
         let targetId = assessmentId;
@@ -31,7 +36,7 @@ function FindingsContent() {
       }
     }
     load();
-  }, [assessmentId]);
+  }, [assessmentId, router]);
 
   return (
     <div className="space-y-4">

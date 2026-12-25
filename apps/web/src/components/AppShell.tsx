@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
+import { hasSessionToken } from "@/lib/api";
 
 const WORKFLOW_STEPS = [
   { step: 1, href: "/", label: "Overview", hint: "Posture & totals" },
@@ -18,6 +19,7 @@ const WORKFLOW_STEPS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -58,6 +60,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={(e) => {
+                      if (item.href !== "/" && item.href !== "/settings" && !hasSessionToken()) {
+                        e.preventDefault();
+                        router.push(`/settings?next=${encodeURIComponent(item.href)}`);
+                      }
+                    }}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${
                       active
                         ? "bg-sage-600 text-sage-100 shadow-sm"

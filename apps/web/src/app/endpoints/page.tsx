@@ -1,10 +1,11 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { api, EndpointItem } from "@/lib/api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { api, EndpointItem, hasSessionToken } from "@/lib/api";
 
 function EndpointsContent() {
+  const router = useRouter();
   const params = useSearchParams();
   const assessmentId = params.get("assessmentId");
   const [endpoints, setEndpoints] = useState<EndpointItem[]>([]);
@@ -12,6 +13,10 @@ function EndpointsContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionToken()) {
+      router.replace("/settings?next=/endpoints");
+      return;
+    }
     async function load() {
       try {
         let targetId = assessmentId;
@@ -30,7 +35,7 @@ function EndpointsContent() {
       }
     }
     load();
-  }, [assessmentId]);
+  }, [assessmentId, router]);
 
   return (
     <div className="space-y-4">

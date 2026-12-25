@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { api, FindingItem } from "@/lib/api";
+import { useParams, useRouter } from "next/navigation";
+import { api, FindingItem, hasSessionToken } from "@/lib/api";
 
 export default function FindingDetailPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const [finding, setFinding] = useState<FindingItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -12,12 +13,16 @@ export default function FindingDetailPage() {
 
   useEffect(() => {
     if (!params.id) return;
+    if (!hasSessionToken()) {
+      router.replace(`/settings?next=${encodeURIComponent(`/findings/${params.id}`)}`);
+      return;
+    }
     api
       .getFinding(params.id)
       .then(setFinding)
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load finding."))
       .finally(() => setLoading(false));
-  }, [params.id]);
+  }, [params.id, router]);
 
   if (loading) return <p className="text-sm text-slate-500">Loading finding details...</p>;
   if (error) return <p className="text-sm text-red-500">{error}</p>;
