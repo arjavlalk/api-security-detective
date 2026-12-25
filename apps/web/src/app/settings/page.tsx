@@ -73,7 +73,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <section className="p-5 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 space-y-4">
+      <section className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">
             {signedIn ? "Authenticated Session" : mode === "login" ? "Sign In" : "Create Account"}
@@ -82,7 +82,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-xs hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
+              className="px-3 py-1.5 rounded-lg border border-sage-400/60 dark:border-sage-800 text-xs hover:bg-sage-200 dark:hover:bg-sage-800"
             >
               Sign Out
             </button>
@@ -90,7 +90,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => setMode((m) => (m === "login" ? "register" : "login"))}
-              className="text-xs text-lyra-800 dark:text-lyra-200 underline"
+              className="text-xs text-sage-600 dark:text-sage-300 font-semibold underline"
             >
               {mode === "login" ? "Need an account? Register" : "Already registered? Sign In"}
             </button>
@@ -98,7 +98,7 @@ export default function SettingsPage() {
         </div>
 
         {signedIn ? (
-          <p className="text-sm text-lyra-800 dark:text-lyra-200">
+          <p className="text-sm text-sage-900 dark:text-sage-200">
             You are signed in and ready to create assessments.
           </p>
         ) : (
@@ -111,7 +111,7 @@ export default function SettingsPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white dark:bg-lyra-950 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
               />
             </div>
             <div>
@@ -123,13 +123,13 @@ export default function SettingsPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
-                className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white dark:bg-lyra-950 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
               />
             </div>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-lyra-800 text-lyra-200 text-sm font-medium hover:bg-lyra-600 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 disabled:opacity-50 transition-colors"
             >
               {submitting
                 ? "Working..."
@@ -141,30 +141,30 @@ export default function SettingsPage() {
         )}
       </section>
 
-      <details className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
-        <summary className="cursor-pointer text-sm font-medium text-lyra-800 dark:text-lyra-200">
+      <details className="p-4 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
+        <summary className="cursor-pointer text-sm font-medium text-sage-900 dark:text-sage-200">
           Advanced: Self-Hosted Backend URL
         </summary>
         <form onSubmit={handleSaveUrl} className="mt-3 space-y-3">
-          <p className="text-xs text-lyra-600 dark:text-lyra-400">
+          <p className="text-xs text-sage-600 dark:text-sage-400">
             Leave as default unless you are pointing the dashboard to your own self-hosted API.
           </p>
           <input
             value={apiUrl}
             onChange={(e) => setApiUrl(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white dark:bg-lyra-950 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
           />
           <div className="flex gap-2">
             <button
               type="submit"
-              className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-sm hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
+              className="px-3 py-1.5 rounded-lg border border-sage-400/60 dark:border-sage-800 text-sm hover:bg-sage-200 dark:hover:bg-sage-800"
             >
               Save URL
             </button>
             <button
               type="button"
               onClick={handleResetUrl}
-              className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-sm text-lyra-600 dark:text-lyra-400 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
+              className="px-3 py-1.5 rounded-lg border border-sage-400/60 dark:border-sage-800 text-sm text-sage-600 dark:text-sage-400 hover:bg-sage-200 dark:hover:bg-sage-800"
             >
               Reset to Default
             </button>
@@ -172,7 +172,7 @@ export default function SettingsPage() {
         </form>
       </details>
 
-      {statusMsg && <p className="text-sm text-lyra-800 dark:text-lyra-200">{statusMsg}</p>}
+      {statusMsg && <p className="text-sm text-sage-900 dark:text-sage-200">{statusMsg}</p>}
       {errorMsg && <p className="text-sm text-red-500">{errorMsg}</p>}
     </div>
   );

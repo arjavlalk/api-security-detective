@@ -50,7 +50,7 @@ export default function NewAssessmentPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Orders API v2 Security Review"
-            className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white/85 dark:bg-sage-900 text-sm"
           />
         </div>
         <div>
@@ -61,7 +61,7 @@ export default function NewAssessmentPage() {
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
             placeholder="https://staging.api.example.test"
-            className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white/85 dark:bg-sage-900 text-sm"
           />
         </div>
         <div>
@@ -72,7 +72,7 @@ export default function NewAssessmentPage() {
             value={authorizedHosts}
             onChange={(e) => setAuthorizedHosts(e.target.value)}
             placeholder="staging.api.example.test"
-            className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white/85 dark:bg-sage-900 text-sm"
           />
         </div>
         <div>
@@ -82,14 +82,14 @@ export default function NewAssessmentPage() {
             value={specContent}
             onChange={(e) => setSpecContent(e.target.value)}
             placeholder="Paste OpenAPI 3.x YAML or JSON..."
-            className="w-full px-3 py-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 font-mono text-xs"
+            className="w-full px-3 py-2 rounded-lg border border-sage-400/60 dark:border-sage-800 bg-white/85 dark:bg-sage-900 font-mono text-xs"
           />
         </div>
         {error && <p className="text-sm text-red-500">{error}</p>}
         <button
           type="submit"
           disabled={submitting}
-          className="px-4 py-2 rounded-lg bg-lyra-800 text-lyra-200 text-sm font-medium hover:bg-lyra-600 disabled:opacity-50 transition-colors"
+          className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 disabled:opacity-50 transition-colors"
         >
           {submitting ? "Creating & Analyzing..." : "Create & Analyze"}
         </button>

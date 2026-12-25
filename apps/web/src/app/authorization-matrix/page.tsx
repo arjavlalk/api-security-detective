@@ -43,9 +43,9 @@ export default function AuthorizationMatrixPage() {
         </p>
       )}
       {endpoints.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
+        <div className="overflow-x-auto rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
           <table className="w-full text-sm text-left">
-            <thead className="bg-lyra-200/60 dark:bg-lyra-800/70 text-xs uppercase">
+            <thead className="bg-sage-200 dark:bg-sage-800/70 text-xs uppercase">
               <tr>
                 <th className="px-4 py-3">Endpoint</th>
                 {DEFAULT_ROLES.map((role) => (
@@ -55,14 +55,14 @@ export default function AuthorizationMatrixPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-lyra-400/40 dark:divide-lyra-800">
+            <tbody className="divide-y divide-sage-300/60 dark:divide-sage-800">
               {endpoints.map((ep) => (
                 <tr key={ep.id}>
                   <td className="px-4 py-3 font-mono">
                     {ep.method} {ep.path}
                   </td>
                   {DEFAULT_ROLES.map((role) => (
-                    <td key={role} className="px-4 py-3 text-xs text-lyra-600 dark:text-lyra-400">
+                    <td key={role} className="px-4 py-3 text-xs text-sage-600 dark:text-sage-400">
                       {role === "anonymous" ? "policy-dependent" : "configure"}
                     </td>
                   ))}

@@ -3,33 +3,22 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  FileText,
-  FolderKanban,
-  LayoutDashboard,
-  Moon,
-  PlusCircle,
-  Route,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-  Sun,
-} from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/assessments", label: "Assessments", icon: FolderKanban },
-  { href: "/assessments/new", label: "New Assessment", icon: PlusCircle },
-  { href: "/endpoints", label: "Endpoint Explorer", icon: Route },
-  { href: "/findings", label: "Findings", icon: ShieldAlert },
-  { href: "/authorization-matrix", label: "Authorization Matrix", icon: ShieldCheck },
-  { href: "/reports", label: "Reports", icon: FileText },
-  { href: "/settings", label: "Settings", icon: Settings },
+const WORKFLOW_STEPS = [
+  { step: 1, href: "/", label: "Overview", hint: "Posture & totals" },
+  { step: 2, href: "/settings", label: "Account", hint: "Sign in or register" },
+  { step: 3, href: "/assessments/new", label: "New Assessment", hint: "Import OpenAPI spec" },
+  { step: 4, href: "/assessments", label: "Assessments", hint: "Saved workspaces" },
+  { step: 5, href: "/endpoints", label: "Endpoints", hint: "Discovered routes" },
+  { step: 6, href: "/findings", label: "Findings", hint: "Rules ASD001–ASD010" },
+  { step: 7, href: "/authorization-matrix", label: "Auth Matrix", hint: "Identity policies" },
+  { step: 8, href: "/reports", label: "Export Report", hint: "JSON & HTML output" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [dark, setDark] = useState(true);
+  const [dark, setDark] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -42,50 +31,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-lyra-400/50 dark:border-lyra-800 bg-white/80 dark:bg-lyra-900 p-4 flex flex-col justify-between">
+      <aside className="w-full md:w-72 border-b md:border-b-0 md:border-r border-sage-300 dark:border-sage-800 bg-sage-200 dark:bg-sage-900 p-5 flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between mb-6 px-2">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-sage-300 dark:border-sage-800">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-lyra-800 dark:text-lyra-200">
+              <p className="text-xs font-bold uppercase tracking-wider text-sage-600 dark:text-sage-300">
                 API Security Detective
               </p>
-              <p className="text-xs text-lyra-600 dark:text-lyra-400">Open-Source Platform</p>
+              <p className="text-xs text-sage-600/80 dark:text-sage-400">Guided Security Workflow</p>
             </div>
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle theme"
-              className="p-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-lyra-800 dark:text-lyra-200 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
+              className="p-2 rounded-lg border border-sage-400/60 dark:border-sage-800 text-sage-900 dark:text-sage-100 hover:bg-sage-300/60 dark:hover:bg-sage-800"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
+          <ol className="space-y-1.5">
+            {WORKFLOW_STEPS.map((item) => {
+              const active =
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(item.href + "/"));
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-lyra-800 text-lyra-200 dark:bg-lyra-800 dark:text-lyra-200"
-                      : "text-lyra-800/80 dark:text-lyra-400 hover:bg-lyra-200/70 dark:hover:bg-lyra-800/60 hover:text-lyra-950 dark:hover:text-lyra-200"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${
+                      active
+                        ? "bg-sage-600 text-sage-100 shadow-sm"
+                        : "text-sage-900/85 dark:text-sage-200 hover:bg-sage-300/60 dark:hover:bg-sage-800/70"
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                        active
+                          ? "bg-sage-100 text-sage-900"
+                          : "border border-sage-600/50 dark:border-sage-400/50 text-sage-900 dark:text-sage-200"
+                      }`}
+                    >
+                      {item.step}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold leading-tight truncate">{item.label}</p>
+                      <p
+                        className={`text-xs truncate ${
+                          active ? "text-sage-100/85" : "text-sage-600 dark:text-sage-400"
+                        }`}
+                      >
+                        {item.hint}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
               );
             })}
-          </nav>
+          </ol>
         </div>
-        <div className="hidden md:block px-2 pt-4 border-t border-lyra-400/40 dark:border-lyra-800 text-xs text-lyra-600 dark:text-lyra-400">
+        <div className="hidden md:block pt-4 border-t border-sage-300 dark:border-sage-800 text-xs text-sage-600 dark:text-sage-400">
           Evidence-first analysis &middot; v0.1.0
         </div>
       </aside>
-      <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">{children}</main>
+      <main className="flex-1 p-6 md:p-10 max-w-4xl w-full mx-auto">{children}</main>
     </div>
   );
 }

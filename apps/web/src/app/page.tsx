@@ -43,40 +43,40 @@ export default function OverviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Security Overview</h1>
-          <p className="text-sm text-lyra-600 dark:text-lyra-400">
+          <p className="text-sm text-sage-600 dark:text-sage-400">
             Live assessment totals and verified finding distribution from your API backend.
           </p>
         </div>
         <Link
           href="/assessments/new"
-          className="px-4 py-2 rounded-lg bg-lyra-800 text-lyra-200 text-sm font-medium hover:bg-lyra-600 transition-colors"
+          className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 transition-colors"
         >
           New Assessment
         </Link>
       </div>
 
-      {loading && <p className="text-sm text-lyra-600 dark:text-lyra-400">Loading assessments...</p>}
+      {loading && <p className="text-sm text-sage-600 dark:text-sage-400">Loading assessments...</p>}
       {error && (
-        <div className="p-4 rounded-lg border border-lyra-600/40 bg-white/80 dark:bg-lyra-900 dark:border-lyra-800 text-sm">
+        <div className="p-4 rounded-xl border border-sage-400/60 bg-sage-200/70 dark:bg-sage-900 dark:border-sage-800 text-sm">
           <p className="font-medium">Sign in required</p>
-          <p className="text-lyra-600 dark:text-lyra-400 mt-1">{error}</p>
-          <Link href="/settings" className="text-lyra-800 dark:text-lyra-200 underline mt-2 inline-block">
-            Go to Settings to Sign In or Register
+          <p className="text-sage-600 dark:text-sage-400 mt-1">{error}</p>
+          <Link href="/settings" className="text-sage-600 dark:text-sage-200 font-semibold underline mt-2 inline-block">
+            Go to Step 2: Account to Sign In or Register
           </Link>
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
-          <p className="text-xs uppercase text-lyra-600 dark:text-lyra-400">Total Assessments</p>
+        <div className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
+          <p className="text-xs uppercase text-sage-600 dark:text-sage-400">Total Assessments</p>
           <p className="text-3xl font-bold mt-1">{assessments.length}</p>
         </div>
-        <div className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
-          <p className="text-xs uppercase text-lyra-600 dark:text-lyra-400">Latest Assessment Findings</p>
+        <div className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
+          <p className="text-xs uppercase text-sage-600 dark:text-sage-400">Latest Assessment Findings</p>
           <p className="text-3xl font-bold mt-1">{findings.length}</p>
         </div>
-        <div className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
-          <p className="text-xs uppercase text-lyra-600 dark:text-lyra-400">High / Critical</p>
+        <div className="p-5 rounded-xl border border-sage-600 bg-sage-600 text-sage-100">
+          <p className="text-xs uppercase opacity-85">High / Critical</p>
           <p className="text-3xl font-bold mt-1">
             {(severityCounts.high ?? 0) + (severityCounts.critical ?? 0)}
           </p>
@@ -84,9 +84,9 @@ export default function OverviewPage() {
       </div>
 
       {!loading && !error && assessments.length === 0 && (
-        <div className="p-8 text-center rounded-xl border border-dashed border-lyra-600/50 dark:border-lyra-800">
+        <div className="p-8 text-center rounded-xl border border-dashed border-sage-400 dark:border-sage-800">
           <p className="font-medium">No assessments yet</p>
-          <p className="text-sm text-lyra-600 dark:text-lyra-400 mt-1">
+          <p className="text-sm text-sage-600 dark:text-sage-400 mt-1">
             Create an assessment and upload an OpenAPI 3.x specification to begin.
           </p>
         </div>
