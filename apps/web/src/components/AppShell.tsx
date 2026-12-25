@@ -35,7 +35,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileOpen(false);
-    setIsAuthPageClean(pathname === "/settings" && !hasSessionToken());
+    const authed = hasSessionToken();
+    setIsAuthPageClean(!authed || pathname === "/settings" && !authed);
   }, [pathname]);
 
   function handleStepClick(e: React.MouseEvent, href: string) {

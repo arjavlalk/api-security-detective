@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api, Assessment, FindingItem, hasSessionToken } from "@/lib/api";
 
 export default function OverviewPage() {
+  const router = useRouter();
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [findings, setFindings] = useState<FindingItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +18,7 @@ export default function OverviewPage() {
     const isAuth = hasSessionToken();
     setSignedIn(isAuth);
     if (!isAuth) {
-      setLoading(false);
+      router.replace("/settings");
       return;
     }
     async function load() {
@@ -38,7 +40,11 @@ export default function OverviewPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
+
+  if (!signedIn) {
+    return null;
+  }
 
   const severityCounts = findings.reduce<Record<string, number>>((acc, item) => {
     acc[item.severity] = (acc[item.severity] ?? 0) + 1;
