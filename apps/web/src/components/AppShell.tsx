@@ -3,24 +3,25 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
+import { Menu, Moon, Shield, Sun, X } from "lucide-react";
 import { hasSessionToken } from "@/lib/api";
 
 const WORKFLOW_STEPS = [
-  { step: 1, href: "/", label: "Overview", hint: "Posture & totals" },
-  { step: 2, href: "/settings", label: "Account", hint: "Sign in or register" },
-  { step: 3, href: "/assessments/new", label: "New Assessment", hint: "Import OpenAPI spec" },
-  { step: 4, href: "/assessments", label: "Assessments", hint: "Saved workspaces" },
+  { step: 1, href: "/", label: "Overview", hint: "Summary & health" },
+  { step: 2, href: "/settings", label: "Account", hint: "Sign in or manage" },
+  { step: 3, href: "/assessments/new", label: "New Scan", hint: "Upload OpenAPI spec" },
+  { step: 4, href: "/assessments", label: "Assessments", hint: "Your saved scans" },
   { step: 5, href: "/endpoints", label: "Endpoints", hint: "Discovered routes" },
-  { step: 6, href: "/findings", label: "Findings", hint: "Rules ASD001–ASD010" },
-  { step: 7, href: "/authorization-matrix", label: "Auth Matrix", hint: "Identity policies" },
-  { step: 8, href: "/reports", label: "Export Report", hint: "JSON & HTML output" },
+  { step: 6, href: "/findings", label: "Findings", hint: "Security issues" },
+  { step: 7, href: "/authorization-matrix", label: "Access Matrix", hint: "Role permissions" },
+  { step: 8, href: "/reports", label: "Reports", hint: "Download & preview" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [dark, setDark] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -31,17 +32,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [dark]);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  function handleStepClick(e: React.MouseEvent, href: string) {
+    if (href !== "/" && href !== "/settings" && !hasSessionToken()) {
+      e.preventDefault();
+      router.push(`/settings?next=${encodeURIComponent(href)}`);
+    }
+  }
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="w-full md:w-72 border-b md:border-b-0 md:border-r border-sage-300 dark:border-sage-800 bg-sage-200 dark:bg-sage-900 p-5 flex flex-col justify-between">
+      {/* Mobile top bar */}
+      <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-sage-300 dark:border-sage-800 bg-sage-200 dark:bg-sage-900">
+        <Link href="/" className="flex items-center gap-2 font-bold text-sm">
+          <Shield className="w-4 h-4 text-sage-600 dark:text-sage-300" />
+          <span>API Security Detective</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDark((d) => !d)}
+            aria-label="Toggle theme"
+            className="p-2 rounded-lg border border-sage-400/60 dark:border-sage-800"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle navigation"
+            className="p-2 rounded-lg border border-sage-400/60 dark:border-sage-800"
+          >
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Guided workflow sidebar */}
+      <aside
+        className={`${
+          mobileOpen ? "block" : "hidden"
+        } md:flex w-full md:w-72 border-b md:border-b-0 md:border-r border-sage-300 dark:border-sage-800 bg-sage-200 dark:bg-sage-900 p-5 flex-col justify-between shrink-0`}
+      >
         <div>
-          <div className="flex items-center justify-between mb-6 pb-4 border-b border-sage-300 dark:border-sage-800">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-sage-600 dark:text-sage-300">
-                API Security Detective
-              </p>
-              <p className="text-xs text-sage-600/80 dark:text-sage-400">Guided Security Workflow</p>
-            </div>
+          <div className="hidden md:flex items-center justify-between mb-6 pb-4 border-b border-sage-300 dark:border-sage-800">
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-sage-600 text-sage-100 flex items-center justify-center">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-sm font-bold leading-tight">API Security</p>
+                <p className="text-xs text-sage-600 dark:text-sage-400">Detective</p>
+              </div>
+            </Link>
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
@@ -51,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
-          <ol className="space-y-1.5">
+          <ol className="space-y-1">
             {WORKFLOW_STEPS.map((item) => {
               const active =
                 pathname === item.href ||
@@ -60,12 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    onClick={(e) => {
-                      if (item.href !== "/" && item.href !== "/settings" && !hasSessionToken()) {
-                        e.preventDefault();
-                        router.push(`/settings?next=${encodeURIComponent(item.href)}`);
-                      }
-                    }}
+                    onClick={(e) => handleStepClick(e, item.href)}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors ${
                       active
                         ? "bg-sage-600 text-sage-100 shadow-sm"
@@ -73,10 +114,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     }`}
                   >
                     <span
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
                         active
                           ? "bg-sage-100 text-sage-900"
-                          : "border border-sage-600/50 dark:border-sage-400/50 text-sage-900 dark:text-sage-200"
+                          : "border border-sage-500/50 dark:border-sage-400/40 text-sage-900 dark:text-sage-200"
                       }`}
                     >
                       {item.step}
@@ -98,10 +139,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ol>
         </div>
         <div className="hidden md:block pt-4 border-t border-sage-300 dark:border-sage-800 text-xs text-sage-600 dark:text-sage-400">
-          Evidence-first analysis &middot; v0.1.0
+          Open-source OpenAPI analyzer
         </div>
       </aside>
-      <main className="flex-1 p-6 md:p-10 max-w-4xl w-full mx-auto">{children}</main>
+
+      <main className="flex-1 p-5 sm:p-8 md:p-10 max-w-4xl w-full mx-auto">{children}</main>
     </div>
   );
 }

@@ -17,7 +17,6 @@ export default function OverviewPage() {
     setSignedIn(isAuth);
     if (!isAuth) {
       setLoading(false);
-      setError("Please sign in to view your assessments and findings.");
       return;
     }
     async function load() {
@@ -30,7 +29,7 @@ export default function OverviewPage() {
           if (active) setFindings(fRes.items);
         }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load overview.");
+        if (active) setError(err instanceof Error ? err.message : "Could not load overview.");
       } finally {
         if (active) setLoading(false);
       }
@@ -50,54 +49,77 @@ export default function OverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Security Overview</h1>
-          <p className="text-sm text-sage-600 dark:text-sage-400">
-            Live assessment totals and verified finding distribution from your API backend.
+          <h1 className="text-2xl font-bold tracking-tight">API Security Overview</h1>
+          <p className="text-sm text-sage-600 dark:text-sage-400 mt-1">
+            Upload an OpenAPI spec, inspect discovered endpoints and findings, and export reports.
           </p>
         </div>
         <Link
           href={signedIn ? "/assessments/new" : "/settings?next=/assessments/new"}
-          className="px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium hover:bg-sage-500 transition-colors"
+          className="px-4 py-2.5 rounded-xl bg-sage-600 text-sage-100 text-sm font-semibold hover:bg-sage-500 transition-colors"
         >
-          New Assessment
+          {signedIn ? "Start New Scan" : "Sign In to Start"}
         </Link>
       </div>
 
-      {loading && <p className="text-sm text-sage-600 dark:text-sage-400">Loading assessments...</p>}
-      {error && (
-        <div className="p-4 rounded-xl border border-sage-400/60 bg-sage-200/70 dark:bg-sage-900 dark:border-sage-800 text-sm">
-          <p className="font-medium">Sign in required</p>
-          <p className="text-sage-600 dark:text-sage-400 mt-1">{error}</p>
-          <Link href="/settings" className="text-sage-600 dark:text-sage-200 font-semibold underline mt-2 inline-block">
-            Go to Step 2: Account to Sign In or Register
+      {!loading && !signedIn && (
+        <div className="p-6 rounded-2xl border border-sage-300 dark:border-sage-800 bg-white/85 dark:bg-sage-900 space-y-3">
+          <h2 className="text-base font-semibold">Welcome! Sign in to save your scans</h2>
+          <p className="text-sm text-sage-600 dark:text-sage-400">
+            Your assessments, endpoints, and security reports are private to your account. Sign in
+            with Google or email to get started in seconds.
+          </p>
+          <Link
+            href="/settings?next=/assessments/new"
+            className="inline-block px-4 py-2 rounded-xl bg-sage-600 text-sage-100 text-sm font-semibold hover:bg-sage-500 transition-colors"
+          >
+            Sign In or Create Account
           </Link>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
-          <p className="text-xs uppercase text-sage-600 dark:text-sage-400">Total Assessments</p>
-          <p className="text-3xl font-bold mt-1">{assessments.length}</p>
+      {loading && <p className="text-sm text-sage-600 dark:text-sage-400">Loading your workspace...</p>}
+      {error && (
+        <div className="p-4 rounded-xl border border-sage-400/60 bg-sage-200/70 dark:bg-sage-900 text-sm">
+          <p className="text-sage-900 dark:text-sage-200">{error}</p>
         </div>
-        <div className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900">
-          <p className="text-xs uppercase text-sage-600 dark:text-sage-400">Latest Assessment Findings</p>
-          <p className="text-3xl font-bold mt-1">{findings.length}</p>
-        </div>
-        <div className="p-5 rounded-xl border border-sage-600 bg-sage-600 text-sage-100">
-          <p className="text-xs uppercase opacity-85">High / Critical</p>
-          <p className="text-3xl font-bold mt-1">
-            {(severityCounts.high ?? 0) + (severityCounts.critical ?? 0)}
-          </p>
-        </div>
-      </div>
+      )}
 
-      {!loading && !error && assessments.length === 0 && (
-        <div className="p-8 text-center rounded-xl border border-dashed border-sage-400 dark:border-sage-800">
-          <p className="font-medium">No assessments yet</p>
-          <p className="text-sm text-sage-600 dark:text-sage-400 mt-1">
-            Create an assessment and upload an OpenAPI 3.x specification to begin.
-          </p>
-        </div>
+      {signedIn && !loading && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-5 rounded-2xl border border-sage-300 dark:border-sage-800 bg-white/85 dark:bg-sage-900">
+              <p className="text-xs font-medium text-sage-600 dark:text-sage-400">Total Scans</p>
+              <p className="text-3xl font-bold mt-1">{assessments.length}</p>
+            </div>
+            <div className="p-5 rounded-2xl border border-sage-300 dark:border-sage-800 bg-white/85 dark:bg-sage-900">
+              <p className="text-xs font-medium text-sage-600 dark:text-sage-400">Latest Findings</p>
+              <p className="text-3xl font-bold mt-1">{findings.length}</p>
+            </div>
+            <div className="p-5 rounded-2xl border border-sage-600 bg-sage-600 text-sage-100">
+              <p className="text-xs font-medium opacity-90">High &amp; Critical</p>
+              <p className="text-3xl font-bold mt-1">
+                {(severityCounts.high ?? 0) + (severityCounts.critical ?? 0)}
+              </p>
+            </div>
+          </div>
+
+          {!error && assessments.length === 0 && (
+            <div className="p-8 text-center rounded-2xl border border-dashed border-sage-400 dark:border-sage-800 bg-white/40 dark:bg-sage-900/40 space-y-3">
+              <p className="font-semibold">No scans yet</p>
+              <p className="text-sm text-sage-600 dark:text-sage-400">
+                Upload an OpenAPI 3.x YAML or JSON file (or try our built-in sample spec) to see
+                your first security report.
+              </p>
+              <Link
+                href="/assessments/new"
+                className="inline-block px-4 py-2 rounded-xl bg-sage-600 text-sage-100 text-sm font-semibold hover:bg-sage-500 transition-colors"
+              >
+                Create First Scan
+              </Link>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
