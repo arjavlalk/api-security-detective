@@ -141,32 +141,36 @@ export default function SettingsPage() {
         )}
       </section>
 
-      <form
-        onSubmit={handleSaveUrl}
-        className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
-      >
-        <label className="block text-sm font-medium">Backend API Base URL</label>
-        <input
-          value={apiUrl}
-          onChange={(e) => setApiUrl(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-        />
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            Save URL
-          </button>
-          <button
-            type="button"
-            onClick={handleResetUrl}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            Reset to Default
-          </button>
-        </div>
-      </form>
+      <details className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <summary className="cursor-pointer text-sm font-medium text-slate-600 dark:text-slate-300">
+          Advanced: Self-Hosted Backend URL
+        </summary>
+        <form onSubmit={handleSaveUrl} className="mt-3 space-y-3">
+          <p className="text-xs text-slate-500">
+            Leave as default unless you are pointing the dashboard to your own self-hosted API.
+          </p>
+          <input
+            value={apiUrl}
+            onChange={(e) => setApiUrl(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Save URL
+            </button>
+            <button
+              type="button"
+              onClick={handleResetUrl}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Reset to Default
+            </button>
+          </div>
+        </form>
+      </details>
 
       {statusMsg && <p className="text-sm text-emerald-500">{statusMsg}</p>}
       {errorMsg && <p className="text-sm text-red-500">{errorMsg}</p>}
