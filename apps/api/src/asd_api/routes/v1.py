@@ -83,6 +83,11 @@ def register_user(
     request: Request,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
+    if not settings.allow_password_auth:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email/password sign-up is disabled. Please sign in with Google.",
+        )
     auth_rate_limiter.check(client_rate_limit_key(request, "register"))
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing is not None:
@@ -110,6 +115,11 @@ def issue_token(
     request: Request,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
+    if not settings.allow_password_auth:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email/password sign-in is disabled. Please sign in with Google.",
+        )
     auth_rate_limiter.check(client_rate_limit_key(request, "login"))
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if user is None or not verify_password(payload.password, user.password_hash):

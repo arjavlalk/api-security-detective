@@ -38,7 +38,13 @@ paths:
 
 
 @pytest.fixture()
-def api_client(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+def api_client(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[tuple[TestClient, sessionmaker[Session]], None, None]:
+    from asd_api.config import settings
+
+    monkeypatch.setattr(settings, "allow_password_auth", True)
     db_file = tmp_path / "test_api.db"
     engine = create_db_engine(f"sqlite:///{db_file}")
     Base.metadata.create_all(bind=engine)
@@ -296,3 +302,23 @@ def test_google_sign_in_verification(
         headers={"Authorization": f"Bearer {token_data['access_token']}"},
     )
     assert me_resp.status_code == 200
+
+
+def test_password_auth_disabled_by_default(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = api_client
+    from asd_api.config import settings
+
+    monkeypatch.setattr(settings, "allow_password_auth", False)
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "blocked@example.test", "password": "strong-password-123"},
+    )
+    assert reg.status_code == 403
+    tok = client.post(
+        "/api/v1/auth/token",
+        json={"email": "blocked@example.test", "password": "strong-password-123"},
+    )
+    assert tok.status_code == 403

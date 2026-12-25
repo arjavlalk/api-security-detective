@@ -37,10 +37,6 @@ function SettingsContent() {
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   const [apiUrl, setApiUrl] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [registerWithEmail, setRegisterWithEmail] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -70,7 +66,7 @@ function SettingsContent() {
     window.google.accounts.id.renderButton(googleBtnRef.current, {
       theme: "outline",
       size: "large",
-      width: 340,
+      width: 320,
     });
   }, [googleClientId, nextPath, router, signedIn]);
 
@@ -81,29 +77,7 @@ function SettingsContent() {
 
   useEffect(() => {
     initGoogleButton();
-  }, [initGoogleButton, mode, registerWithEmail]);
-
-  async function handleAuth(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
-    try {
-      window.localStorage.setItem("asd_api_url", apiUrl.trim());
-      const res =
-        mode === "register"
-          ? await api.register(email.trim(), password)
-          : await api.login(email.trim(), password);
-      setSessionToken(res.access_token, res.expires_at ?? null);
-      setSignedIn(true);
-      setPassword("");
-      router.push(nextPath ?? "/");
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Authentication failed.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  }, [initGoogleButton]);
 
   function handleSaveUrl(e: React.FormEvent) {
     e.preventDefault();
@@ -132,13 +106,14 @@ function SettingsContent() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Account &amp; Settings</h1>
           <p className="text-sm text-sage-600 dark:text-sage-400">
-            Manage your active session. Sessions expire automatically after inactivity.
+            Signed in with your verified Google account. Sessions expire automatically after
+            inactivity.
           </p>
         </div>
 
         <section className="p-5 rounded-2xl border border-sage-300 dark:border-sage-800 bg-white/85 dark:bg-sage-900 flex items-center justify-between gap-4">
           <div>
-            <p className="font-semibold text-sm">Signed In</p>
+            <p className="font-semibold text-sm">Google Account Connected</p>
             <p className="text-xs text-sage-600 dark:text-sage-400">
               Your workspace is active and isolated to your account.
             </p>
@@ -199,149 +174,30 @@ function SettingsContent() {
       )}
 
       <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {mode === "login"
-            ? "Log in to API Security Detective"
-            : "Your first scan is just a sign-up away."}
-        </h1>
-        {nextPath && (
-          <p className="text-xs text-sage-600 dark:text-sage-400">
-            Sign in to continue to your selected step.
-          </p>
-        )}
+        <h1 className="text-2xl font-bold tracking-tight">Sign in to API Security Detective</h1>
+        <p className="text-xs text-sage-600 dark:text-sage-400">
+          {nextPath
+            ? "Sign in with your Google account to continue to your workflow step."
+            : "Use your verified Google account to scan OpenAPI specs and manage private reports."}
+        </p>
       </div>
 
       <div className="p-6 rounded-2xl border border-sage-300 dark:border-sage-800 bg-white/85 dark:bg-sage-900 shadow-sm space-y-4">
-        {mode === "login" ? (
-          <>
-            <form onSubmit={handleAuth} className="space-y-3">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-sage-600 text-sage-100 text-sm font-semibold hover:bg-sage-500 disabled:opacity-50 transition-colors"
-              >
-                {submitting ? "Signing in..." : "Continue with Email"}
-              </button>
-            </form>
-
-            {googleClientId && (
-              <>
-                <div className="flex items-center gap-2 text-xs text-sage-600 dark:text-sage-400">
-                  <span className="h-px flex-1 bg-sage-300 dark:bg-sage-800" />
-                  <span>or</span>
-                  <span className="h-px flex-1 bg-sage-300 dark:bg-sage-800" />
-                </div>
-                <div className="flex justify-center">
-                  <div ref={googleBtnRef} />
-                </div>
-              </>
+        {googleClientId ? (
+          <div className="flex flex-col items-center gap-3">
+            <div ref={googleBtnRef} />
+            {submitting && (
+              <p className="text-xs text-sage-600 dark:text-sage-400">Signing you in...</p>
             )}
-          </>
-        ) : !registerWithEmail ? (
-          <div className="space-y-4">
-            {googleClientId && (
-              <div className="flex justify-center">
-                <div ref={googleBtnRef} />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setRegisterWithEmail(true)}
-              className="w-full text-center text-sm font-medium text-sage-600 dark:text-sage-300 hover:underline"
-            >
-              Continue with Email &rarr;
-            </button>
           </div>
         ) : (
-          <div className="space-y-4">
-            <form onSubmit={handleAuth} className="space-y-3">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="example@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create Password (8+ characters)"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-sage-400/60 dark:border-sage-800 bg-white dark:bg-sage-950 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-sage-600 text-sage-100 text-sm font-semibold hover:bg-sage-500 disabled:opacity-50 transition-colors"
-              >
-                {submitting ? "Creating account..." : "Continue with Email"}
-              </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => setRegisterWithEmail(false)}
-              className="w-full text-center text-xs font-medium text-sage-600 dark:text-sage-300 hover:underline"
-            >
-              &larr; Other Sign Up options
-            </button>
-          </div>
+          <p className="text-xs text-center text-sage-600 dark:text-sage-400">
+            Google Sign-In is not configured. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID.
+          </p>
         )}
 
         {errorMsg && <p className="text-xs text-red-600 dark:text-red-400 text-center">{errorMsg}</p>}
       </div>
-
-      <p className="text-center text-xs text-sage-600 dark:text-sage-400">
-        {mode === "login" ? (
-          <>
-            Don&apos;t have an account?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setRegisterWithEmail(false);
-                setErrorMsg(null);
-              }}
-              className="font-semibold text-sage-900 dark:text-sage-200 underline"
-            >
-              Sign Up
-            </button>
-          </>
-        ) : (
-          <>
-            Already have an account?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setErrorMsg(null);
-              }}
-              className="font-semibold text-sage-900 dark:text-sage-200 underline"
-            >
-              Log In
-            </button>
-          </>
-        )}
-      </p>
     </div>
   );
 }
