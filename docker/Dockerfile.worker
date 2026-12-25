@@ -15,4 +15,4 @@ COPY apps/worker ./apps/worker
 RUN pip install --no-cache-dir ./packages/asd-core ./apps/api ./apps/worker psycopg[binary]
 
 USER asd
-CMD ["rq", "worker", "--url", "redis://redis:6379/0", "default"]
+CMD ["sh", "-c", "rq worker --url \"${ASD_REDIS_URL:-redis://redis:6379/0}\" default"]

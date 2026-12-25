@@ -9,7 +9,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from asd_api.db import models as _models  # noqa: F401
-from asd_api.db.base import Base
+from asd_api.db.base import Base, normalize_database_url
 
 config = context.config
 if config.config_file_name is not None:
@@ -17,7 +17,7 @@ if config.config_file_name is not None:
 
 db_url = os.environ.get("ASD_DATABASE_URL")
 if db_url:
-    config.set_main_option("sqlalchemy.url", db_url)
+    config.set_main_option("sqlalchemy.url", normalize_database_url(db_url))
 
 target_metadata = Base.metadata
 
