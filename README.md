@@ -6,9 +6,9 @@ API Security Detective is a production-minded, open-source API security analysis
 
 ## Dashboard
 
-![API Security Overview](docs/assets/overview.png)
+![API Security Overview](docs/assets/overview.jpg)
 
-![Security Findings](docs/assets/findings.png)
+![Security Findings](docs/assets/findings.jpg)
 
 ## Features
 
