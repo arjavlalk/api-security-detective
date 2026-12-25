@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, Moon, Shield, Sun, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { hasSessionToken } from "@/lib/api";
 
 const WORKFLOW_STEPS = [
@@ -50,8 +50,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex flex-col">
         <header className="px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-bold text-sm">
-            <Shield className="w-4 h-4 text-sage-600 dark:text-sage-300" />
+          <Link href="/" className="flex items-center gap-2.5 font-bold text-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="API Security Detective" className="w-7 h-7 object-contain" />
             <span>API Security Detective</span>
           </Link>
           <button
@@ -76,7 +77,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile top bar */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-sage-300 dark:border-sage-800 bg-sage-200 dark:bg-sage-900">
         <Link href="/" className="flex items-center gap-2 font-bold text-sm">
-          <Shield className="w-4 h-4 text-sage-600 dark:text-sage-300" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="API Security Detective" className="w-6 h-6 object-contain" />
           <span>API Security Detective</span>
         </Link>
         <div className="flex items-center gap-2">
@@ -108,9 +110,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div>
           <div className="hidden md:flex items-center justify-between mb-6 pb-4 border-b border-sage-300 dark:border-sage-800">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-sage-600 text-sage-100 flex items-center justify-center">
-                <Shield className="w-4 h-4" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="API Security Detective" className="w-8 h-8 object-contain" />
               <div>
                 <p className="text-sm font-bold leading-tight">API Security</p>
                 <p className="text-xs text-sage-600 dark:text-sage-400">Detective</p>
