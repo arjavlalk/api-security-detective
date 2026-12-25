@@ -62,12 +62,26 @@ export interface ReportItem {
   created_at: string;
 }
 
+export function getDefaultApiBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
+}
+
 export function getApiBaseUrl(): string {
+  const defaultUrl = getDefaultApiBaseUrl();
   if (typeof window !== "undefined") {
     const saved = window.localStorage.getItem("asd_api_url");
-    if (saved) return saved.replace(/\/$/, "");
+    if (saved) {
+      const isRemoteOrigin =
+        window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1";
+      const isLocalhostSaved = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(saved);
+      if (isRemoteOrigin && isLocalhostSaved && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(defaultUrl)) {
+        window.localStorage.removeItem("asd_api_url");
+        return defaultUrl;
+      }
+      return saved.replace(/\/$/, "");
+    }
   }
-  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
+  return defaultUrl;
 }
 
 function getAuthHeader(): Record<string, string> {
@@ -107,8 +121,21 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     },
   });
   if (!res.ok) {
-    const detail = await res.text().catch(() => res.statusText);
-    throw new Error(detail || `Request failed with status ${res.status}`);
+    if (res.status === 401) {
+      throw new Error("Not signed in. Go to Settings to sign in or create an account.");
+    }
+    const raw = await res.text().catch(() => res.statusText);
+    try {
+      const parsed = JSON.parse(raw) as { detail?: unknown };
+      if (typeof parsed.detail === "string") {
+        throw new Error(parsed.detail);
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message !== raw && !e.message.startsWith("Unexpected")) {
+        throw e;
+      }
+    }
+    throw new Error(raw || `Request failed with status ${res.status}`);
   }
   if (res.status === 204) {
     return undefined as T;

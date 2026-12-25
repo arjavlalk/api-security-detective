@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { api, getApiBaseUrl, hasSessionToken, setSessionToken } from "@/lib/api";
+import { api, getApiBaseUrl, getDefaultApiBaseUrl, hasSessionToken, setSessionToken } from "@/lib/api";
 
 export default function SettingsPage() {
-  const [apiUrl, setApiUrl] = useState("https://asd-api-production.up.railway.app/api/v1");
+  const [apiUrl, setApiUrl] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -46,6 +46,14 @@ export default function SettingsPage() {
     e.preventDefault();
     window.localStorage.setItem("asd_api_url", apiUrl.trim());
     setStatusMsg("API Base URL saved.");
+    setErrorMsg(null);
+  }
+
+  function handleResetUrl() {
+    window.localStorage.removeItem("asd_api_url");
+    const def = getDefaultApiBaseUrl();
+    setApiUrl(def);
+    setStatusMsg("Reset API Base URL to default.");
     setErrorMsg(null);
   }
 
@@ -143,12 +151,21 @@ export default function SettingsPage() {
           onChange={(e) => setApiUrl(e.target.value)}
           className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
         />
-        <button
-          type="submit"
-          className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          Save URL
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            Save URL
+          </button>
+          <button
+            type="button"
+            onClick={handleResetUrl}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            Reset to Default
+          </button>
+        </div>
       </form>
 
       {statusMsg && <p className="text-sm text-emerald-500">{statusMsg}</p>}
