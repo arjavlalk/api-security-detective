@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from asd_api.db.base import Base, create_db_engine, get_db
 from asd_api.db.models import Organization, OrganizationMember, TestIdentity, User
 from asd_api.main import create_app
-from asd_api.security.rate_limit import auth_rate_limiter
+from asd_api.security.rate_limit import auth_rate_limiter, global_rate_limiter
 
 SAMPLE_SPEC = """
 openapi: "3.0.3"
@@ -63,6 +63,7 @@ def api_client(
 
     app.dependency_overrides[get_db] = override_get_db
     auth_rate_limiter.reset()
+    global_rate_limiter.reset()
     with TestClient(app) as client:
         yield client, testing_session_local
 
@@ -322,3 +323,26 @@ def test_password_auth_disabled_by_default(
         json={"email": "blocked@example.test", "password": "strong-password-123"},
     )
     assert tok.status_code == 403
+
+
+def test_global_rate_limit_and_payload_size_guard(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = api_client
+    from asd_api.config import settings
+
+    oversized = client.post(
+        "/api/v1/auth/google",
+        headers={"Content-Length": str(settings.max_request_body_bytes + 1)},
+        content=b"{}",
+    )
+    assert oversized.status_code == 413
+
+    monkeypatch.setattr(settings, "global_rate_limit_max_requests", 3)
+    for _ in range(3):
+        assert client.get("/health").status_code == 200
+
+    blocked = client.get("/health")
+    assert blocked.status_code == 429
+    assert "Retry-After" in blocked.headers

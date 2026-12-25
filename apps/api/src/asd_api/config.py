@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     session_ttl_minutes: int = 120
     auth_rate_limit_max_attempts: int = 10
     auth_rate_limit_window_seconds: int = 60
+    global_rate_limit_max_requests: int = 120
+    global_rate_limit_window_seconds: int = 60
+    max_request_body_bytes: int = 6 * 1024 * 1024
     google_client_id: str = ""
     allow_password_auth: bool = False
 
