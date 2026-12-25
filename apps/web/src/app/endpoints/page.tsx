@@ -41,9 +41,9 @@ function EndpointsContent() {
         <p className="text-sm text-slate-500">No endpoints found for this assessment.</p>
       )}
       {endpoints.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="overflow-x-auto rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase">
+            <thead className="bg-lyra-200/60 dark:bg-lyra-800/70 text-xs uppercase">
               <tr>
                 <th className="px-4 py-3">Method</th>
                 <th className="px-4 py-3">Path</th>
@@ -51,13 +51,13 @@ function EndpointsContent() {
                 <th className="px-4 py-3">Summary</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+            <tbody className="divide-y divide-lyra-400/40 dark:divide-lyra-800">
               {endpoints.map((ep) => (
                 <tr key={ep.id}>
                   <td className="px-4 py-3 font-mono font-semibold">{ep.method}</td>
                   <td className="px-4 py-3 font-mono">{ep.path}</td>
-                  <td className="px-4 py-3 text-slate-500">{ep.operation_id || "-"}</td>
-                  <td className="px-4 py-3 text-slate-500">{ep.summary || "-"}</td>
+                  <td className="px-4 py-3 text-lyra-600 dark:text-lyra-400">{ep.operation_id || "-"}</td>
+                  <td className="px-4 py-3 text-lyra-600 dark:text-lyra-400">{ep.summary || "-"}</td>
                 </tr>
               ))}
             </tbody>

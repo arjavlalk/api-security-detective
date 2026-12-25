@@ -53,14 +53,14 @@ function ReportsContent() {
             <button
               type="button"
               onClick={() => handleGenerate("json")}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm"
+              className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-sm hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
             >
               Generate JSON
             </button>
             <button
               type="button"
               onClick={() => handleGenerate("html")}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm"
+              className="px-3 py-1.5 rounded-lg bg-lyra-800 text-lyra-200 text-sm hover:bg-lyra-600 transition-colors"
             >
               Generate HTML
             </button>
@@ -76,13 +76,13 @@ function ReportsContent() {
         {reports.map((r) => (
           <div
             key={r.id}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+            className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900"
           >
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold uppercase">{r.report_format} Report</span>
-              <span className="text-xs text-slate-500">{r.created_at}</span>
+              <span className="text-xs text-lyra-600 dark:text-lyra-400">{r.created_at}</span>
             </div>
-            <pre className="mt-2 p-3 rounded bg-slate-100 dark:bg-slate-950 text-xs overflow-x-auto max-h-48">
+            <pre className="mt-2 p-3 rounded bg-lyra-200/50 dark:bg-lyra-950 text-xs overflow-x-auto max-h-48">
               {r.content.slice(0, 800)}
             </pre>
           </div>

@@ -3,5 +3,12 @@
 @tailwind utilities;
 
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased;
+  background-color: #E1D4C2;
+  color: #291C0E;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark body {
+  background-color: #291C0E;
+  color: #E1D4C2;
 }

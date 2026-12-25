@@ -46,22 +46,22 @@ function FindingsContent() {
           <Link
             key={f.id}
             href={`/findings/${f.id}`}
-            className="block p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500/60"
+            className="block p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 hover:border-lyra-600 dark:hover:border-lyra-400 transition-colors"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-lyra-200/70 dark:bg-lyra-800">
                   {f.rule_id}
                 </span>
                 <span className="font-semibold">{f.title}</span>
               </div>
               <div className="flex gap-2 text-xs">
                 <span className="uppercase font-semibold">{f.severity}</span>
-                <span className="text-slate-500">conf: {f.confidence}</span>
-                <span className="text-slate-500">{f.status}</span>
+                <span className="text-lyra-600 dark:text-lyra-400">conf: {f.confidence}</span>
+                <span className="text-lyra-600 dark:text-lyra-400">{f.status}</span>
               </div>
             </div>
-            <p className="text-xs text-slate-500 mt-1 font-mono">
+            <p className="text-xs text-lyra-600 dark:text-lyra-400 mt-1 font-mono">
               {f.affected_method} {f.affected_path}
             </p>
           </Link>

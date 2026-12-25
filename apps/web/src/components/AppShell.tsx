@@ -42,20 +42,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between">
+      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-lyra-400/50 dark:border-lyra-800 bg-white/80 dark:bg-lyra-900 p-4 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-6 px-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-lyra-800 dark:text-lyra-200">
                 API Security Detective
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Open-Source Platform</p>
+              <p className="text-xs text-lyra-600 dark:text-lyra-400">Open-Source Platform</p>
             </div>
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle theme"
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 rounded-lg border border-lyra-400/60 dark:border-lyra-800 text-lyra-800 dark:text-lyra-200 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -70,8 +70,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     active
-                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-lyra-800 text-lyra-200 dark:bg-lyra-800 dark:text-lyra-200"
+                      : "text-lyra-800/80 dark:text-lyra-400 hover:bg-lyra-200/70 dark:hover:bg-lyra-800/60 hover:text-lyra-950 dark:hover:text-lyra-200"
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
         </div>
-        <div className="hidden md:block px-2 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+        <div className="hidden md:block px-2 pt-4 border-t border-lyra-400/40 dark:border-lyra-800 text-xs text-lyra-600 dark:text-lyra-400">
           Evidence-first analysis &middot; v0.1.0
         </div>
       </aside>

@@ -23,7 +23,7 @@ export default function AssessmentsPage() {
         <h1 className="text-2xl font-bold">Assessments</h1>
         <Link
           href="/assessments/new"
-          className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500"
+          className="px-4 py-2 rounded-lg bg-lyra-800 text-lyra-200 text-sm font-medium hover:bg-lyra-600 transition-colors"
         >
           New Assessment
         </Link>
@@ -37,30 +37,30 @@ export default function AssessmentsPage() {
         {items.map((a) => (
           <div
             key={a.id}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-4"
+            className="p-4 rounded-xl border border-lyra-400/50 dark:border-lyra-800 bg-white/90 dark:bg-lyra-900 flex flex-wrap items-center justify-between gap-4"
           >
             <div>
               <h2 className="font-semibold">{a.name}</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-lyra-600 dark:text-lyra-400 mt-0.5">
                 Status: {a.status} &middot; Target: {a.target_base_url || "Static spec only"}
               </p>
             </div>
             <div className="flex gap-2 text-xs">
               <Link
                 href={`/endpoints?assessmentId=${a.id}`}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
               >
                 Endpoints
               </Link>
               <Link
                 href={`/findings?assessmentId=${a.id}`}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
               >
                 Findings
               </Link>
               <Link
                 href={`/reports?assessmentId=${a.id}`}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 rounded-lg border border-lyra-400/60 dark:border-lyra-800 hover:bg-lyra-200/60 dark:hover:bg-lyra-800"
               >
                 Reports
               </Link>
