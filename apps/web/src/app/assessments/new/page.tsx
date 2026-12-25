@@ -1,17 +1,45 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, hasSessionToken } from "@/lib/api";
 
 export default function NewAssessmentPage() {
   const router = useRouter();
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [name, setName] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
   const [authorizedHosts, setAuthorizedHosts] = useState("");
   const [specContent, setSpecContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasSessionToken()) {
+      setAuthorized(false);
+      router.replace("/settings?next=/assessments/new");
+    } else {
+      setAuthorized(true);
+    }
+  }, [router]);
+
+  if (authorized !== true) {
+    return (
+      <div className="max-w-md p-6 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900 space-y-3">
+        <h1 className="text-lg font-bold">Sign in required</h1>
+        <p className="text-sm text-sage-600 dark:text-sage-400">
+          Please sign in or create an account before starting a new assessment.
+        </p>
+        <Link
+          href="/settings?next=/assessments/new"
+          className="inline-block px-4 py-2 rounded-lg bg-sage-600 text-sage-100 text-sm font-medium"
+        >
+          Go to Sign In
+        </Link>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -92,37 +92,61 @@ function getAuthHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export function setSessionToken(token: string | null): void {
+export function setSessionToken(token: string | null, expiresAt?: string | null): void {
   if (typeof window === "undefined") return;
   if (token) {
     window.localStorage.setItem("asd_session_token", token);
+    if (expiresAt) {
+      window.localStorage.setItem("asd_session_expires_at", expiresAt);
+    }
   } else {
     window.localStorage.removeItem("asd_session_token");
+    window.localStorage.removeItem("asd_session_expires_at");
     window.sessionStorage.removeItem("asd_session_token");
   }
 }
 
 export function hasSessionToken(): boolean {
   if (typeof window === "undefined") return false;
-  return Boolean(
+  const token =
     window.localStorage.getItem("asd_session_token") ??
-      window.sessionStorage.getItem("asd_session_token")
-  );
+    window.sessionStorage.getItem("asd_session_token");
+  if (!token) return false;
+  const expiresAt = window.localStorage.getItem("asd_session_expires_at");
+  if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+    setSessionToken(null);
+    return false;
+  }
+  return true;
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeader(),
-      ...(init?.headers ?? {}),
-    },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeader(),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("Request timed out. Please try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("Not signed in. Go to Settings to sign in or create an account.");
+    if (res.status === 401 && path !== "/auth/token") {
+      setSessionToken(null);
+      throw new Error("Session expired or not signed in. Go to Account to sign in.");
     }
     const raw = await res.text().catch(() => res.statusText);
     try {
@@ -145,15 +169,21 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 export const api = {
   register: (email: string, password: string) =>
-    apiFetch<{ access_token: string; token_type: string; user_id: string }>("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+    apiFetch<{ access_token: string; token_type: string; user_id: string; expires_at?: string | null }>(
+      "/auth/register",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      }
+    ),
   login: (email: string, password: string) =>
-    apiFetch<{ access_token: string; token_type: string; user_id: string }>("/auth/token", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    }),
+    apiFetch<{ access_token: string; token_type: string; user_id: string; expires_at?: string | null }>(
+      "/auth/token",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      }
+    ),
   listAssessments: () => apiFetch<PaginatedResponse<Assessment>>("/assessments?limit=50"),
   getAssessment: (id: string) => apiFetch<Assessment>(`/assessments/${id}`),
   createAssessment: (body: {

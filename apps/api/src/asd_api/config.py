@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     max_jobs_per_user_daily: int = 50
     allow_private_targets: bool = False
+    session_ttl_minutes: int = 120
+    auth_rate_limit_max_attempts: int = 10
+    auth_rate_limit_window_seconds: int = 60
 
 
 settings = Settings()

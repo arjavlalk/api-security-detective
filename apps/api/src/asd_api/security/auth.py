@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, status
@@ -40,6 +41,18 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or inactive API token.",
         )
+
+    if user.api_token_expires_at is not None:
+        expires_at = (
+            user.api_token_expires_at
+            if user.api_token_expires_at.tzinfo is not None
+            else user.api_token_expires_at.replace(tzinfo=UTC)
+        )
+        if expires_at <= datetime.now(UTC):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session expired. Please sign in again.",
+            )
     return user
 
 

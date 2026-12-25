@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -69,12 +69,18 @@ from asd_api.security.crypto import (
     hash_password,
     verify_password,
 )
+from asd_api.security.rate_limit import auth_rate_limiter, client_rate_limit_key
 
 router = APIRouter(prefix="/api/v1")
 
 
 @router.post("/auth/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def register_user(
+    payload: UserRegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    auth_rate_limiter.check(client_rate_limit_key(request, "register"))
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing is not None:
         raise HTTPException(
@@ -82,27 +88,36 @@ def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)) -
         )
 
     raw_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.session_ttl_minutes)
     user = User(
         email=payload.email.lower(),
         password_hash=hash_password(payload.password),
         api_token_hash=hash_api_token(raw_token),
+        api_token_expires_at=expires_at,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
-    return TokenResponse(access_token=raw_token, user_id=user.id)
+    return TokenResponse(access_token=raw_token, user_id=user.id, expires_at=expires_at)
 
 
 @router.post("/auth/token", response_model=TokenResponse)
-def issue_token(payload: UserRegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def issue_token(
+    payload: UserRegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    auth_rate_limiter.check(client_rate_limit_key(request, "login"))
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials.")
 
     raw_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.session_ttl_minutes)
     user.api_token_hash = hash_api_token(raw_token)
+    user.api_token_expires_at = expires_at
     db.commit()
-    return TokenResponse(access_token=raw_token, user_id=user.id)
+    return TokenResponse(access_token=raw_token, user_id=user.id, expires_at=expires_at)
 
 
 @router.post(

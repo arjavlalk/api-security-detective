@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from asd_api.db.base import Base, create_db_engine, get_db
 from asd_api.db.models import Organization, OrganizationMember, TestIdentity, User
 from asd_api.main import create_app
+from asd_api.security.rate_limit import auth_rate_limiter
 
 SAMPLE_SPEC = """
 openapi: "3.0.3"
@@ -54,6 +56,7 @@ def api_client(tmp_path: Path) -> Generator[tuple[TestClient, sessionmaker[Sessi
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    auth_rate_limiter.reset()
     with TestClient(app) as client:
         yield client, testing_session_local
 
@@ -227,3 +230,36 @@ def test_organization_membership_grants_access(
     # Keep User imported check clean
     with session_factory() as db:
         assert db.scalar(select(User).where(User.email == "org-owner@example.test")) is not None
+
+
+def test_session_expiration_and_auth_rate_limit(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_factory = api_client
+    headers, user_id = _register_and_headers(client, "timeout-user@example.test")
+
+    # Expire the user's token
+    with session_factory() as db:
+        user = db.get(User, UUID(user_id))
+        assert user is not None
+        user.api_token_expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        db.commit()
+
+    expired_resp = client.get("/api/v1/assessments", headers=headers)
+    assert expired_resp.status_code == 401
+    assert "expired" in expired_resp.json()["detail"].lower()
+
+    # Exceed login rate limit (10 attempts in window -> 11th returns 429)
+    for _ in range(10):
+        resp = client.post(
+            "/api/v1/auth/token",
+            json={"email": "timeout-user@example.test", "password": "wrong-password"},
+        )
+        assert resp.status_code == 401
+
+    limited = client.post(
+        "/api/v1/auth/token",
+        json={"email": "timeout-user@example.test", "password": "wrong-password"},
+    )
+    assert limited.status_code == 429
+    assert "Retry-After" in limited.headers

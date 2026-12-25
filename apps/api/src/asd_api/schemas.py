@@ -27,6 +27,7 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105
     user_id: UUID
+    expires_at: datetime | None = None
 
 
 class AssessmentCreateRequest(BaseModel):

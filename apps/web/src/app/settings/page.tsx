@@ -1,9 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api, getApiBaseUrl, getDefaultApiBaseUrl, hasSessionToken, setSessionToken } from "@/lib/api";
 
-export default function SettingsPage() {
+function getSafeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  return raw.startsWith("/") && !raw.startsWith("//") ? raw : null;
+}
+
+function SettingsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next"));
+
   const [apiUrl, setApiUrl] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,9 +39,13 @@ export default function SettingsPage() {
         mode === "register"
           ? await api.register(email.trim(), password)
           : await api.login(email.trim(), password);
-      setSessionToken(res.access_token);
+      setSessionToken(res.access_token, res.expires_at ?? null);
       setSignedIn(true);
       setPassword("");
+      if (nextPath) {
+        router.push(nextPath);
+        return;
+      }
       setStatusMsg(
         mode === "register" ? "Account created and signed in." : "Signed in successfully."
       );
@@ -67,11 +81,17 @@ export default function SettingsPage() {
     <div className="max-w-xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Account &amp; Settings</h1>
-        <p className="text-sm text-slate-500">
-          Sign in or register directly from the dashboard. Your session persists in this browser
-          until you sign out. Target test credentials are never stored in browser storage.
+        <p className="text-sm text-sage-600 dark:text-sage-400">
+          Sign in or register directly from the dashboard. Sessions expire automatically after
+          inactivity/timeout, and target test credentials are never stored in browser storage.
         </p>
       </div>
+
+      {nextPath && !signedIn && (
+        <div className="p-3 rounded-xl border border-sage-400/60 bg-sage-200/70 dark:bg-sage-900 text-xs">
+          Please sign in or create an account to continue to your workflow step.
+        </div>
+      )}
 
       <section className="p-5 rounded-xl border border-sage-300 dark:border-sage-800 bg-white/80 dark:bg-sage-900 space-y-4">
         <div className="flex items-center justify-between">
@@ -175,5 +195,13 @@ export default function SettingsPage() {
       {statusMsg && <p className="text-sm text-sage-900 dark:text-sage-200">{statusMsg}</p>}
       {errorMsg && <p className="text-sm text-red-500">{errorMsg}</p>}
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-sage-600 dark:text-sage-400">Loading...</p>}>
+      <SettingsContent />
+    </Suspense>
   );
 }
