@@ -72,8 +72,28 @@ export function getApiBaseUrl(): string {
 
 function getAuthHeader(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const token = window.sessionStorage.getItem("asd_session_token");
+  const token =
+    window.localStorage.getItem("asd_session_token") ??
+    window.sessionStorage.getItem("asd_session_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function setSessionToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) {
+    window.localStorage.setItem("asd_session_token", token);
+  } else {
+    window.localStorage.removeItem("asd_session_token");
+    window.sessionStorage.removeItem("asd_session_token");
+  }
+}
+
+export function hasSessionToken(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    window.localStorage.getItem("asd_session_token") ??
+      window.sessionStorage.getItem("asd_session_token")
+  );
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -97,6 +117,16 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 }
 
 export const api = {
+  register: (email: string, password: string) =>
+    apiFetch<{ access_token: string; token_type: string; user_id: string }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  login: (email: string, password: string) =>
+    apiFetch<{ access_token: string; token_type: string; user_id: string }>("/auth/token", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
   listAssessments: () => apiFetch<PaginatedResponse<Assessment>>("/assessments?limit=50"),
   getAssessment: (id: string) => apiFetch<Assessment>(`/assessments/${id}`),
   createAssessment: (body: {

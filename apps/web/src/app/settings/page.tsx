@@ -1,64 +1,158 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { api, getApiBaseUrl, hasSessionToken, setSessionToken } from "@/lib/api";
 
 export default function SettingsPage() {
-  const [apiUrl, setApiUrl] = useState("http://localhost:8000/api/v1");
-  const [sessionToken, setSessionToken] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [apiUrl, setApiUrl] = useState("https://asd-api-production.up.railway.app/api/v1");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [signedIn, setSignedIn] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const storedUrl = window.localStorage.getItem("asd_api_url");
-    if (storedUrl) setApiUrl(storedUrl);
+    setApiUrl(getApiBaseUrl());
+    setSignedIn(hasSessionToken());
   }, []);
 
-  function handleSave(e: React.FormEvent) {
+  async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
-    window.localStorage.setItem("asd_api_url", apiUrl);
-    if (sessionToken.trim()) {
-      window.sessionStorage.setItem("asd_session_token", sessionToken.trim());
+    setSubmitting(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      window.localStorage.setItem("asd_api_url", apiUrl.trim());
+      const res =
+        mode === "register"
+          ? await api.register(email.trim(), password)
+          : await api.login(email.trim(), password);
+      setSessionToken(res.access_token);
+      setSignedIn(true);
+      setPassword("");
+      setStatusMsg(
+        mode === "register" ? "Account created and signed in." : "Signed in successfully."
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setSubmitting(false);
     }
-    setSessionToken("");
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  }
+
+  function handleSaveUrl(e: React.FormEvent) {
+    e.preventDefault();
+    window.localStorage.setItem("asd_api_url", apiUrl.trim());
+    setStatusMsg("API Base URL saved.");
+    setErrorMsg(null);
+  }
+
+  function handleSignOut() {
+    setSessionToken(null);
+    setSignedIn(false);
+    setStatusMsg("Signed out.");
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
+        <h1 className="text-2xl font-bold">Account &amp; Settings</h1>
         <p className="text-sm text-slate-500">
-          Configure your FastAPI backend URL and session token. Target test credentials are never
-          stored in browser storage.
+          Sign in or register directly from the dashboard. Your session persists in this browser
+          until you sign out. Target test credentials are never stored in browser storage.
         </p>
       </div>
-      <form onSubmit={handleSave} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">API Base URL</label>
-          <input
-            value={apiUrl}
-            onChange={(e) => setApiUrl(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-          />
+
+      <section className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">
+            {signedIn ? "Authenticated Session" : mode === "login" ? "Sign In" : "Create Account"}
+          </h2>
+          {signedIn ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Sign Out
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "login" ? "register" : "login"))}
+              className="text-xs text-emerald-600 dark:text-emerald-400 underline"
+            >
+              {mode === "login" ? "Need an account? Register" : "Already registered? Sign In"}
+            </button>
+          )}
         </div>
-        <div>
-          <label className="block text-sm font-medium mb-1">Session API Token</label>
-          <input
-            type="password"
-            value={sessionToken}
-            onChange={(e) => setSessionToken(e.target.value)}
-            placeholder="Paste bearer token for this browser session"
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-          />
-        </div>
+
+        {signedIn ? (
+          <p className="text-sm text-emerald-600 dark:text-emerald-400">
+            You are signed in and ready to create assessments.
+          </p>
+        ) : (
+          <form onSubmit={handleAuth} className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium mb-1">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Password</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {submitting
+                ? "Working..."
+                : mode === "register"
+                  ? "Register & Sign In"
+                  : "Sign In"}
+            </button>
+          </form>
+        )}
+      </section>
+
+      <form
+        onSubmit={handleSaveUrl}
+        className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
+      >
+        <label className="block text-sm font-medium">Backend API Base URL</label>
+        <input
+          value={apiUrl}
+          onChange={(e) => setApiUrl(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+        />
         <button
           type="submit"
-          className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500"
+          className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
         >
-          Save Settings
+          Save URL
         </button>
-        {saved && <span className="ml-3 text-sm text-emerald-500">Saved.</span>}
       </form>
+
+      {statusMsg && <p className="text-sm text-emerald-500">{statusMsg}</p>}
+      {errorMsg && <p className="text-sm text-red-500">{errorMsg}</p>}
     </div>
   );
 }
